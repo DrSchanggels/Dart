@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>🎯 Dart Turnier</title>
+<meta name="description" content="Dart Turnier App mit 15 Spielmodi">
+<meta name="theme-color" content="#f0c040">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Darts">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0c0f1a;--surface:#141824;--card:#1c2236;--border:#252d45;
+  --accent:#f0c040;--accent2:#e05a28;--green:#27ae60;--blue:#3498db;
+  --red:#e74c3c;--orange:#e67e22;--purple:#9b59b6;--teal:#1abc9c;
+  --text:#eef0f8;--muted:#5a6a90;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;min-height:100dvh;
+  background-image:radial-gradient(ellipse 120% 50% at 50% -10%,rgba(240,192,64,.07) 0%,transparent 60%)}
+.screen{display:none!important}
+.screen.active{display:flex!important;flex-direction:column;min-height:100dvh}
+
+/* INSTALL BANNER */
+#install-banner{display:none;position:fixed;bottom:0;left:0;right:0;z-index:300;
+  background:linear-gradient(135deg,#1c2236,#141824);border-top:2px solid var(--accent);
+  padding:.8rem 1rem;flex-direction:row;align-items:center;gap:.8rem;animation:slideUp .3s ease}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+#install-banner.show{display:flex}
+.install-icon{font-size:1.8rem;flex-shrink:0}
+.install-text{flex:1}
+.install-title{font-family:'Bebas Neue';font-size:1rem;color:var(--accent);letter-spacing:.08em}
+.install-sub{font-family:'Rajdhani';font-size:.72rem;color:var(--muted)}
+.btn-install{background:var(--accent);color:#000;font-family:'Bebas Neue';font-size:.95rem;
+  letter-spacing:.1em;border:none;padding:.5rem 1rem;border-radius:6px;cursor:pointer;flex-shrink:0}
+.btn-install-close{background:none;border:none;color:var(--muted);font-size:1.2rem;cursor:pointer;padding:.2rem;flex-shrink:0}
+#ios-hint{display:none;position:fixed;bottom:0;left:0;right:0;z-index:300;
+  background:var(--surface);border-top:2px solid var(--accent);padding:1rem;
+  text-align:center;animation:slideUp .3s ease}
+#ios-hint.show{display:block}
+.ios-hint-text{font-family:'Rajdhani';font-size:.85rem;color:var(--text);font-weight:600;line-height:1.8}
+.btn-ios-close{background:none;border:1px solid var(--border);color:var(--muted);
+  font-family:'Rajdhani';font-size:.8rem;font-weight:700;padding:.3rem .8rem;border-radius:5px;cursor:pointer;margin-top:.4rem}
+
+/* SETUP */
+#s-setup{align-items:center;padding:1.5rem 1rem 2rem;gap:1rem;overflow-y:auto}
+.logo{font-family:'Bebas Neue';font-size:2.8rem;color:var(--accent);letter-spacing:.1em;
+  text-shadow:0 0 40px rgba(240,192,64,.35);text-align:center}
+.logo small{display:block;font-size:.78rem;color:var(--muted);letter-spacing:.3em;margin-top:-.3rem}
+.setup-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  padding:1.2rem;width:100%;max-width:520px}
+.setup-card h3{font-family:'Bebas Neue';font-size:.85rem;letter-spacing:.25em;color:var(--muted);margin-bottom:.9rem}
+#player-list{display:flex;flex-direction:column;gap:.4rem;margin-bottom:.7rem}
+.pi-row{display:flex;align-items:center;gap:.5rem;animation:slideIn .2s ease}
+@keyframes slideIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.pi-num{font-family:'Bebas Neue';font-size:1.1rem;color:var(--accent);width:20px;flex-shrink:0;text-align:center}
+.pi-input{flex:1;background:var(--card);border:1px solid var(--border);color:var(--text);
+  font-family:'Rajdhani';font-size:1rem;font-weight:600;padding:.55rem .7rem;border-radius:6px;
+  outline:none;transition:border-color .2s}
+.pi-input:focus{border-color:var(--accent)}
+.pi-input::placeholder{color:var(--muted)}
+.btn-remove{background:none;border:1px solid var(--border);color:var(--muted);width:32px;height:32px;
+  border-radius:6px;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:border-color .15s,color .15s}
+.btn-remove:hover{border-color:var(--red);color:var(--red)}
+.add-player-btn{width:100%;background:none;border:1px dashed var(--border);color:var(--muted);
+  font-family:'Rajdhani';font-size:.9rem;font-weight:700;letter-spacing:.15em;padding:.6rem;
+  border-radius:6px;cursor:pointer;transition:border-color .2s,color .2s;margin-bottom:.2rem}
+.add-player-btn:hover{border-color:var(--accent);color:var(--accent)}
+.player-count-info{font-family:'Share Tech Mono';font-size:.72rem;color:var(--muted);text-align:center;margin-bottom:.5rem}
+.player-count-info span{color:var(--accent)}
+.divider{height:1px;background:var(--border);margin:.8rem 0}
+.opts-row{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.opt-lbl{font-size:.7rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:.25rem}
+select{width:100%;background:var(--card);border:1px solid var(--border);color:var(--text);
+  font-family:'Rajdhani';font-size:1rem;font-weight:600;padding:.55rem .7rem;border-radius:6px;
+  outline:none;appearance:none;transition:border-color .2s}
+select:focus{border-color:var(--accent)}
+.sched-preview{background:var(--card);border:1px solid var(--border);border-radius:8px;
+  padding:.8rem;margin-top:.8rem;font-family:'Share Tech Mono';font-size:.72rem;color:var(--muted);line-height:1.6}
+.sched-preview strong{color:var(--accent);font-family:'Bebas Neue';font-size:.85rem;letter-spacing:.1em}
+
+/* mode picker */
+.mode-section-title{font-family:'Bebas Neue';font-size:.72rem;letter-spacing:.25em;color:var(--muted);margin:0 0 .5rem}
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin-top:.3rem}
+.mode-card{background:var(--card);border:2px solid var(--border);border-radius:8px;
+  padding:.6rem .7rem;cursor:pointer;transition:border-color .2s,background .2s;text-align:left}
+.mode-card:hover{border-color:var(--accent)}
+.mode-card.selected{border-color:var(--accent);background:rgba(240,192,64,.08)}
+.mode-card-title{font-family:'Bebas Neue';font-size:.95rem;letter-spacing:.06em;color:var(--text);line-height:1.1}
+.mode-card.selected .mode-card-title{color:var(--accent)}
+.mode-card-desc{font-size:.62rem;color:var(--muted);margin-top:.18rem;line-height:1.3}
+.mode-icon{font-size:1.1rem;margin-bottom:.15rem}
+
+.btn-primary{width:100%;max-width:520px;background:var(--accent);color:#000;font-family:'Bebas Neue';
+  font-size:1.4rem;letter-spacing:.15em;border:none;padding:.9rem;border-radius:8px;
+  cursor:pointer;transition:transform .1s,background .15s}
+.btn-primary:hover{background:#f5d060}
+.btn-primary:active{transform:scale(.98)}
+.btn-primary:disabled{background:var(--border);color:var(--muted);cursor:not-allowed}
+
+/* OVERVIEW */
+#s-overview{padding:0}
+.ov-header{background:var(--surface);border-bottom:1px solid var(--border);
+  padding:.7rem 1rem;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.ov-title{font-family:'Bebas Neue';font-size:1.4rem;color:var(--accent);letter-spacing:.1em}
+.ov-prog{font-family:'Share Tech Mono';font-size:.72rem;color:var(--muted)}
+.ov-tabs{display:flex;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0}
+.ov-tab{flex:1;padding:.6rem;font-family:'Rajdhani';font-size:.72rem;font-weight:700;
+  letter-spacing:.15em;text-transform:uppercase;background:none;border:none;color:var(--muted);
+  cursor:pointer;border-bottom:2px solid transparent;transition:color .2s,border-color .2s}
+.ov-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.ov-body{flex:1;overflow-y:auto;padding:.8rem}
+.cur-match-card{background:linear-gradient(135deg,rgba(240,192,64,.12),rgba(224,90,40,.08));
+  border:1px solid var(--accent);border-radius:12px;padding:1.2rem;margin-bottom:1rem;cursor:pointer;transition:transform .1s}
+.cur-match-card:active{transform:scale(.99)}
+.cur-label{font-family:'Bebas Neue';font-size:.8rem;letter-spacing:.3em;color:var(--accent);margin-bottom:.6rem}
+.cur-players{display:flex;align-items:center;gap:.8rem;margin-bottom:.8rem}
+.cur-pname{flex:1;text-align:center;font-family:'Bebas Neue';font-size:1.8rem;color:var(--text);line-height:1}
+.cur-vs{font-family:'Bebas Neue';font-size:1rem;color:var(--accent2);flex-shrink:0}
+.btn-play{width:100%;background:var(--accent);color:#000;font-family:'Bebas Neue';font-size:1.2rem;
+  letter-spacing:.15em;border:none;padding:.7rem;border-radius:7px;cursor:pointer}
+.wait-section{margin-bottom:1rem}
+.wait-title{font-family:'Bebas Neue';font-size:.78rem;letter-spacing:.25em;color:var(--muted);margin-bottom:.5rem}
+.wait-item{background:var(--surface);border:1px solid var(--border);border-radius:7px;
+  padding:.55rem .9rem;margin-bottom:.3rem;display:flex;align-items:center;gap:.6rem}
+.wi-num{font-family:'Share Tech Mono';font-size:.65rem;color:var(--muted);flex-shrink:0;width:22px}
+.wi-players{flex:1;display:flex;align-items:center;gap:.5rem}
+.wi-pname{flex:1;text-align:center;font-family:'Rajdhani';font-size:.88rem;font-weight:700}
+.wi-vs{font-family:'Bebas Neue';font-size:.8rem;color:var(--accent2)}
+.wi-done{font-family:'Share Tech Mono';font-size:.65rem;color:var(--green);flex-shrink:0}
+.round-badge{display:inline-block;background:var(--card);border:1px solid var(--border);
+  border-radius:99px;padding:.18rem .65rem;font-family:'Bebas Neue';font-size:.75rem;
+  letter-spacing:.2em;color:var(--muted);margin-bottom:.5rem}
+.prog-wrap{background:var(--surface);border-radius:99px;height:4px;margin-bottom:.8rem;overflow:hidden}
+.prog-bar{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:99px;transition:width .3s}
+.stand-table{width:100%;border-collapse:separate;border-spacing:0 3px}
+.stand-table th{font-family:'Rajdhani';font-size:.65rem;font-weight:700;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--muted);padding:.3rem .4rem;text-align:center}
+.stand-table th:first-child{text-align:left}
+.stand-table td{background:var(--card);padding:.6rem .4rem;text-align:center;font-family:'Rajdhani';font-size:.95rem;font-weight:600}
+.stand-table td:first-child{border-radius:6px 0 0 6px;text-align:left;padding-left:.7rem}
+.stand-table td:last-child{border-radius:0 6px 6px 0}
+.stand-table tr:first-child td{background:rgba(240,192,64,.1)}
+.rank-b{font-family:'Bebas Neue';font-size:1.1rem;margin-right:.35rem}
+.matrix-scroll{overflow-x:auto}
+.mat-table{border-collapse:separate;border-spacing:2px;font-size:.72rem}
+.mat-table th{font-family:'Rajdhani';font-weight:700;color:var(--accent);padding:3px 5px;text-align:center;white-space:nowrap}
+.mat-table td{background:var(--card);border-radius:3px;padding:4px 5px;text-align:center;min-width:34px;font-family:'Share Tech Mono';font-size:.68rem}
+.mat-table td.diag{background:var(--surface);color:var(--border)}
+.mat-table td.mwin{color:var(--green)}.mat-table td.mloss{color:var(--red)}.mat-table td.mpend{color:var(--muted)}
+.champ-banner{background:linear-gradient(135deg,rgba(240,192,64,.12),rgba(224,90,40,.1));
+  border:1px solid var(--accent);border-radius:10px;padding:1.5rem;text-align:center;margin-bottom:1rem;animation:fadeUp .5s ease}
+.champ-title{font-family:'Bebas Neue';font-size:.9rem;letter-spacing:.4em;color:var(--muted)}
+.champ-name{font-family:'Bebas Neue';font-size:clamp(2rem,8vw,4rem);color:var(--accent);line-height:1}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* GAME */
+#s-game{overflow:hidden;height:100dvh}
+.gtopbar{background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;padding:.42rem .8rem;flex-shrink:0}
+.gtb-info{font-family:'Share Tech Mono';font-size:.65rem;color:var(--muted)}
+.gtb-title{font-family:'Bebas Neue';font-size:1rem;color:var(--accent);letter-spacing:.1em}
+.gtb-back{background:none;border:1px solid var(--border);color:var(--muted);
+  font-family:'Rajdhani';font-size:.7rem;font-weight:700;padding:.27rem .6rem;border-radius:5px;cursor:pointer;letter-spacing:.1em}
+#game-area{flex:1;display:flex;flex-direction:column;overflow:hidden}
+
+/* 501 */
+.scoreboard{display:grid;grid-template-columns:1fr 1fr;background:var(--border);gap:1px;flex-shrink:0}
+.pp{background:var(--surface);padding:.6rem .8rem;position:relative;transition:background .2s}
+.pp.active{background:#16253a;box-shadow:inset 0 -3px 0 var(--accent)}
+.pp-name{font-family:'Rajdhani';font-size:.7rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
+.pp.active .pp-name{color:var(--accent)}
+.pp-score{font-family:'Bebas Neue';font-size:3.2rem;line-height:1}
+.pp-score.lo{color:var(--orange)!important}.pp-score.vlo{color:var(--red)!important}
+.pp-avg{font-family:'Share Tech Mono';font-size:.6rem;color:var(--muted);margin-top:.1rem}
+.pp-avg span{color:var(--text)}
+.dart-arr{position:absolute;top:7px;right:7px;font-size:1rem;opacity:0;transition:opacity .2s}
+.pp.active .dart-arr{opacity:1}
+.throw-bar{background:var(--card);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;padding:.3rem .8rem;flex-shrink:0;gap:.5rem}
+.tslots{display:flex;gap:4px}
+.ts{background:var(--surface);border:1px solid var(--border);border-radius:4px;
+  padding:.18rem .44rem;font-family:'Bebas Neue';font-size:1.1rem;color:var(--muted);min-width:38px;text-align:center}
+.ts.f{color:var(--text);border-color:var(--accent)}
+.tsum{font-family:'Bebas Neue';font-size:1.3rem;color:var(--accent)}
+.cotip{font-family:'Rajdhani';font-size:.65rem;font-weight:700;color:var(--green);flex:1;text-align:right;line-height:1.2}
+.numpad{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.mod-row{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:2px;background:var(--border);padding:2px;flex-shrink:0}
+.mod-btn{background:var(--surface);border:none;color:var(--text);font-family:'Bebas Neue';
+  font-size:.95rem;letter-spacing:.08em;padding:.5rem;cursor:pointer;border-radius:4px;transition:background .1s,transform .1s}
+.mod-btn:active{transform:scale(.94)}
+.mod-btn.sel{background:var(--accent);color:#000}
+.mod-btn.sel-d{background:var(--orange);color:#000}
+.mod-btn.sel-t{background:var(--purple);color:#fff}
+.num-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;background:var(--border);padding:2px;flex:1}
+.nb{background:var(--card);border:none;color:var(--text);font-family:'Bebas Neue';font-size:1.25rem;
+  cursor:pointer;border-radius:4px;display:flex;align-items:center;justify-content:center;transition:background .1s,transform .1s}
+.nb:active{transform:scale(.93);background:var(--border)}
+.nb20{background:rgba(240,192,64,.1);color:var(--accent)}
+.nbull{background:rgba(39,174,96,.1);color:var(--green)}
+.nundo{background:var(--red);font-size:1rem}
+.nmiss{background:var(--surface);color:var(--muted);font-size:.85rem}
+
+/* Generic game UI */
+.score-panel-row{display:flex;overflow-x:auto;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0}
+.sp-item{flex:1;min-width:70px;padding:.5rem .4rem;text-align:center;border-right:1px solid var(--border)}
+.sp-item:last-child{border-right:none}
+.sp-item.active-p{background:#16253a}
+.sp-name{font-family:'Rajdhani';font-size:.62rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-item.active-p .sp-name{color:var(--accent)}
+.sp-score{font-family:'Bebas Neue';font-size:1.5rem;color:var(--text);line-height:1}
+.sp-extra{font-family:'Share Tech Mono';font-size:.58rem;color:var(--muted)}
+.sp-item.elim{opacity:.4}
+
+.target-area{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:.8rem;gap:.6rem;overflow:hidden}
+.target-label{font-family:'Bebas Neue';font-size:.85rem;letter-spacing:.3em;color:var(--muted);text-align:center}
+.target-value{font-family:'Bebas Neue';font-size:5rem;color:var(--accent);line-height:1;text-shadow:0 0 40px rgba(240,192,64,.3)}
+.target-hint{font-family:'Rajdhani';font-size:.82rem;color:var(--muted);font-weight:600;text-align:center}
+
+.throw-input-area{background:var(--card);border-top:1px solid var(--border);padding:.55rem .8rem;flex-shrink:0}
+.throw-input-row{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
+.btn-hit{background:var(--green);color:#000;font-family:'Bebas Neue';font-size:1rem;
+  letter-spacing:.08em;border:none;padding:.5rem 1rem;border-radius:6px;cursor:pointer;flex:1}
+.btn-miss2{background:var(--surface);border:1px solid var(--border);color:var(--muted);
+  font-family:'Bebas Neue';font-size:1rem;letter-spacing:.08em;padding:.5rem 1rem;border-radius:6px;cursor:pointer;flex:1}
+.btn-action{background:var(--blue);color:#fff;font-family:'Bebas Neue';font-size:.9rem;
+  letter-spacing:.08em;border:none;padding:.5rem .8rem;border-radius:6px;cursor:pointer}
+
+/* sequence dots */
+.seq-dots{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;max-width:320px}
+.seq-dot{width:34px;height:34px;border-radius:6px;display:flex;align-items:center;justify-content:center;
+  font-family:'Bebas Neue';font-size:.9rem;border:1px solid var(--border);background:var(--card);color:var(--muted)}
+.seq-dot.done{background:var(--green);color:#000;border-color:var(--green)}
+.seq-dot.cur{background:var(--accent);color:#000;border-color:var(--accent);box-shadow:0 0 10px rgba(240,192,64,.4)}
+.seq-dot.closed{background:var(--purple);color:#fff;border-color:var(--purple)}
+
+/* cricket */
+.cricket-table{width:100%;border-collapse:separate;border-spacing:0 2px;flex-shrink:0}
+.cricket-table th,.cricket-table td{padding:.4rem .3rem;text-align:center;font-family:'Rajdhani';font-size:.85rem;font-weight:700}
+.cricket-table th{color:var(--muted);font-size:.65rem;letter-spacing:.15em;text-transform:uppercase}
+.cricket-num{font-family:'Bebas Neue';font-size:1.1rem;color:var(--accent)}
+.cricket-hit{font-family:'Bebas Neue';font-size:1.1rem}
+.cricket-hit.closed{color:var(--purple)}
+.cricket-hit.open{color:var(--green)}
+.cricket-pts{font-family:'Bebas Neue';font-size:1rem}
+
+/* fox track */
+.fox-track{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;max-width:320px}
+.fox-cell{width:30px;height:30px;border-radius:5px;display:flex;align-items:center;justify-content:center;
+  font-family:'Bebas Neue';font-size:.82rem;border:1px solid var(--border);background:var(--card);color:var(--muted)}
+.fox-cell.passed{background:rgba(39,174,96,.15);color:var(--green)}
+.fox-cell.fox-pos{background:var(--orange);color:#000;border-color:var(--orange)}
+.fox-cell.hunter-pos{background:var(--blue);color:#000;border-color:var(--blue)}
+
+/* winner */
+#win-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:200;
+  flex-direction:column;align-items:center;justify-content:center;gap:1rem;text-align:center;padding:2rem}
+#win-overlay.show{display:flex!important;animation:fadeUp .4s ease}
+.win-label{font-family:'Bebas Neue';font-size:.9rem;letter-spacing:.4em;color:var(--muted)}
+.win-name{font-family:'Bebas Neue';font-size:clamp(3rem,12vw,6rem);color:var(--accent);
+  text-shadow:0 0 50px rgba(240,192,64,.4);line-height:1}
+.win-stat{font-family:'Rajdhani';font-size:1rem;color:var(--muted);font-weight:600;max-width:300px}
+.btn-confirm-win{background:var(--green);color:#000;font-family:'Bebas Neue';font-size:1.2rem;
+  letter-spacing:.1em;border:none;padding:.75rem 2rem;border-radius:8px;cursor:pointer}
+</style>
+</head>
+<body>
+
+<!-- SETUP -->
+<div id="s-setup" class="screen active">
+  <div class="logo">🎯 DART TURNIER<small>JEDER GEGEN JEDEN</small></div>
+  <div class="setup-card">
+    <h3>👤 SPIELER</h3>
+    <div id="player-list"></div>
+    <div class="player-count-info" id="count-info"></div>
+    <button class="add-player-btn" onclick="addPlayer()">＋ SPIELER HINZUFÜGEN</button>
+    <div class="divider"></div>
+    <h3>🎮 SPIELMODUS</h3>
+    <div id="mode-grid"></div>
+    <div id="mode-opts"></div>
+    <div class="sched-preview" id="sched-preview"></div>
+  </div>
+  <button class="btn-primary" id="btn-start" onclick="startTournament()">🎯 TURNIER STARTEN</button>
+</div>
+
+<!-- OVERVIEW -->
+<div id="s-overview" class="screen">
+  <div class="ov-header">
+    <span class="ov-title" id="ov-title">🎯 TURNIER</span>
+    <span class="ov-prog" id="ov-prog">0/0</span>
+  </div>
+  <div class="ov-tabs">
+    <button class="ov-tab active" onclick="ovTab('next')">Nächstes</button>
+    <button class="ov-tab" onclick="ovTab('standings')">Tabelle</button>
+    <button class="ov-tab" onclick="ovTab('matrix')">Duelle</button>
+  </div>
+  <div class="ov-body" id="ov-body"></div>
+</div>
+
+<!-- GAME -->
+<div id="s-game" class="screen">
+  <div class="gtopbar">
+    <button class="gtb-back" onclick="backToOverview()">← ZURÜCK</button>
+    <span class="gtb-title" id="gtb-title">Spiel</span>
+    <span class="gtb-info" id="gtb-info"></span>
+  </div>
+  <div id="game-area"></div>
+</div>
+
+<!-- Winner overlay -->
+<div id="win-overlay">
+  <div class="win-label" id="win-label">🏆 GEWONNEN 🏆</div>
+  <div class="win-name" id="win-name"></div>
+  <div class="win-stat" id="win-stat"></div>
+  <button class="btn-confirm-win" onclick="confirmWin()">✓ WEITER</button>
+</div>
+
+<script>
+// ══ DATA ══
+const CO={170:'T20 T20 Bull',167:'T20 T19 Bull',164:'T20 T18 Bull',161:'T20 T17 Bull',
+  160:'T20 T20 D20',158:'T20 T20 D19',157:'T20 T19 D20',156:'T20 T20 D18',
+  155:'T20 T19 D19',154:'T20 T18 D20',153:'T20 T19 D18',152:'T20 T20 D16',
+  151:'T20 T17 D20',150:'T20 T18 D18',149:'T20 T19 D16',148:'T20 T20 D14',
+  140:'T20 T20 D10',130:'T20 T18 D8',120:'T20 T12 D12',110:'T20 T10 D10',
+  100:'T20 D20',98:'T20 D19',97:'T19 D20',96:'T20 D18',95:'T19 D19',
+  94:'T18 D20',93:'T19 D18',92:'T20 D16',91:'T17 D20',90:'T18 D18',
+  89:'T19 D16',88:'T20 D14',87:'T17 D18',86:'T18 D16',85:'T15 D20',
+  84:'T20 D12',83:'T17 D16',82:'T14 D20',81:'T19 D12',80:'T16 D16',
+  79:'T13 D20',78:'T18 D12',77:'T15 D16',76:'T20 D8',75:'T17 D12',
+  74:'T14 D16',73:'T19 D8',72:'T16 D12',70:'T10 D20',68:'T20 D4',
+  67:'T17 D8',65:'T19 D4',64:'T16 D8',62:'T10 D16',61:'T15 D8',
+  60:'D30',50:'Bull',40:'D20',32:'D16',24:'D12',20:'D10',16:'D8',12:'D6',8:'D4',4:'D2',2:'D1'};
+
+const BOARD_ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+const BERM_SEQ=[12,13,14,'D',15,16,17,'T',18,19,20,'Bull'];
+const CRICKET_NUMS=[15,16,17,18,19,20,'Bull'];
+const CHASE_SEQ=[20,5,12,9,14,'Bull'];
+
+// ══ MODES ══
+const MODES=[
+  // Klassisch
+  {id:'501',   cat:'🎯 Klassisch', icon:'🎯', title:'501 / 301',        desc:'Punkte runterzählen auf exakt 0. Double-Out möglich. Standard im Profi-Darts.'},
+  {id:'cricket',cat:'🎯 Klassisch',icon:'🏏', title:'Cricket',           desc:'15–20 und Bull je 3× treffen ("schließen"), dann Punkte auf offene Felder sammeln. Strategie-lastig.'},
+  {id:'cutthroat',cat:'🎯 Klassisch',icon:'⚔️',title:'Cut Throat Cricket',desc:'Wie Cricket, aber Punkte gehen an die Gegner. Wer am Ende die wenigsten Punkte hat, gewinnt.'},
+  // Training
+  {id:'shanghai',cat:'🧠 Training',  icon:'🏙️',title:'Shanghai',          desc:'Runden 1–20: treffe Single, Double und Triple derselben Zahl in einer Runde für sofortigen Sieg.'},
+  {id:'rtd',    cat:'🧠 Training',   icon:'🎯',title:'Round the Doubles', desc:'Nur Doubles von D1 bis D20 treffen. Perfektes Checkout-Training unter Druck.'},
+  {id:'121',    cat:'🧠 Training',   icon:'📈',title:'121 Checkout',       desc:'Start bei 121, max. 9 Darts zum Auschecken. Erfolg = nächste Zahl höher, Fail = runter.'},
+  {id:'killer', cat:'🧠 Training',   icon:'💀',title:'Killer',             desc:'Erst eigene Zahl aktivieren, dann Gegner durch Treffer auf deren Feld Leben abziehen. Letzte überlebt.'},
+  // Fun
+  {id:'atw',    cat:'🎉 Fun',        icon:'🌍',title:'Around the World',  desc:'1→2→…→20→Bull der Reihe nach treffen. Wer zuerst alle Felder hat, gewinnt.'},
+  {id:'bermuda',cat:'🎉 Fun',        icon:'🔺',title:'Bermuda Triangle',   desc:'12 Runden auf feste Felder werfen und Punkte sammeln. Bei keinem Treffer werden Punkte halbiert!'},
+  {id:'bobs27', cat:'🎉 Fun',        icon:'✌️', title:"Bob's 27",          desc:'Start mit 27 Punkten. D1→D20 der Reihe nach: Treffer addiert, Miss subtrahiert denselben Wert.'},
+  {id:'halveit',cat:'🎉 Fun',        icon:'✂️', title:'Halve-It',          desc:'Ähnlich Bermuda: Runden auf vorgegebene Zahlen. Kein Treffer = Punkte halbieren. Meiste Punkte gewinnt.'},
+  {id:'baseball',cat:'🎉 Fun',       icon:'⚾',title:'Baseball',           desc:'9 Innings je eine Zahl 1–9. Single=1 Base, Double=2, Triple=Homerun. Meiste Punkte nach 9 Runden.'},
+  // Kompetitiv
+  {id:'fox',    cat:'⚡ Kompetitiv', icon:'🦊',title:'Fuchsjagd',          desc:'Ein Spieler ist der Fuchs, der andere der Jäger. Jäger versucht den Fuchs auf dem Board-Kreis einzuholen.'},
+  {id:'checkout',cat:'⚡ Kompetitiv',icon:'🎲',title:'Random Checkout',    desc:'Zufälliger Wert (40–170) muss mit max. 3 Darts ausgecheckt werden. Double-Finish Pflicht.'},
+  {id:'chasedragon',cat:'⚡ Kompetitiv',icon:'🐉',title:'Chase the Dragon',desc:'Folge: 20→5→12→9→14→Bull so schnell wie möglich der Reihe nach treffen. Wer zuerst alle hat, gewinnt.'},
+];
+
+// ══ STATE ══
+let playerNames=['Erik','Tabea','','','',''];
+let selectedMode='501';
+let T={},G={};
+
+// ══ SETUP ══
+function initSetup(){
+  renderPlayerList();
+  const mg=document.getElementById('mode-grid');
+  mg.innerHTML='';
+  const cats=[...new Set(MODES.map(m=>m.cat))];
+  cats.forEach(cat=>{
+    const label=document.createElement('div');
+    label.className='mode-section-title';
+    label.style.cssText='grid-column:1/-1;margin-top:.5rem';
+    label.textContent=cat;
+    mg.appendChild(label);
+    MODES.filter(m=>m.cat===cat).forEach(m=>{
+      const c=document.createElement('div');
+      c.className='mode-card'+(m.id===selectedMode?' selected':'');
+      c.innerHTML=`<div class="mode-icon">${m.icon}</div>
+        <div class="mode-card-title">${m.title}</div>
+        <div class="mode-card-desc">${m.desc}</div>`;
+      c.onclick=()=>{selectedMode=m.id;document.querySelectorAll('.mode-card').forEach(x=>x.classList.remove('selected'));c.classList.add('selected');renderModeOpts();updatePreview()};
+      mg.appendChild(c);
+    });
+  });
+  mg.style.display='grid';
+  mg.style.gridTemplateColumns='1fr 1fr';
+  mg.style.gap='.4rem';
+  renderModeOpts();updatePreview();
+}
+
+function renderModeOpts(){
+  const div=document.getElementById('mode-opts');
+  if(selectedMode==='501'){
+    div.innerHTML=`<div class="divider"></div><div class="opts-row">
+      <div><div class="opt-lbl">Startpunkte</div>
+        <select id="cfg-start" onchange="updatePreview()">
+          <option value="301">301</option><option value="501" selected>501</option><option value="701">701</option>
+        </select></div>
+      <div><div class="opt-lbl">Finish</div>
+        <select id="cfg-finish">
+          <option value="straight">Straight Out</option><option value="double">Double Out</option>
+          <option value="double_in_double_out">Double In + Out</option>
+        </select></div></div>`;
+  }else if(selectedMode==='atw'){
+    div.innerHTML=`<div class="divider"></div><div class="opts-row">
+      <div><div class="opt-lbl">Variante</div>
+        <select id="cfg-atw"><option value="any">Single/D/T zählen</option><option value="single">Nur Single</option></select></div>
+      <div><div class="opt-lbl">Bull Finish</div>
+        <select id="cfg-atw-bull"><option value="yes">Mit Bull</option><option value="no">Ohne Bull</option></select></div></div>`;
+  }else if(selectedMode==='checkout'){
+    div.innerHTML=`<div class="divider"></div><div class="opts-row">
+      <div><div class="opt-lbl">Schwierigkeit</div>
+        <select id="cfg-co-mode">
+          <option value="normal">Normal (40–170)</option>
+          <option value="easy">Einsteiger (40–100)</option>
+          <option value="pro">Profi (61–170)</option>
+        </select></div>
+      <div><div class="opt-lbl">Runden</div>
+        <select id="cfg-co-rounds"><option value="5">5</option><option value="7" selected>7</option><option value="10">10</option></select></div></div>`;
+  }else if(selectedMode==='halveit'){
+    div.innerHTML=`<div class="divider"></div><div class="opts-row">
+      <div><div class="opt-lbl">Runden</div>
+        <select id="cfg-halve-rounds"><option value="8">8 Runden</option><option value="10" selected>10 Runden</option><option value="15">15 Runden</option></select></div>
+      <div></div></div>`;
+  }else if(selectedMode==='killer'){
+    div.innerHTML=`<div class="divider"></div><div class="opts-row">
+      <div><div class="opt-lbl">Leben</div>
+        <select id="cfg-killer-lives"><option value="3">3 Leben</option><option value="5" selected>5 Leben</option></select></div>
+      <div></div></div>`;
+  }else if(selectedMode==='121'){
+    div.innerHTML=`<div class="divider"></div><div class="opts-row">
+      <div><div class="opt-lbl">Runden</div>
+        <select id="cfg-121-rounds"><option value="5">5</option><option value="7" selected>7</option><option value="10">10</option></select></div>
+      <div></div></div>`;
+  }else{
+    div.innerHTML='';
+  }
+}
+
+function renderPlayerList(){
+  const list=document.getElementById('player-list');
+  list.innerHTML='';
+  playerNames.forEach((name,i)=>{
+    const row=document.createElement('div');row.className='pi-row';
+    row.innerHTML=`<span class="pi-num">${i+1}</span>
+      <input class="pi-input" type="text" placeholder="Spieler ${i+1}" value="${name}" oninput="playerNames[${i}]=this.value;updatePreview()"/>
+      <button class="btn-remove" onclick="removePlayer(${i})" ${playerNames.length<=2?'disabled style="opacity:.3;cursor:not-allowed"':''}>✕</button>`;
+    list.appendChild(row);
+  });
+  updatePreview();
+}
+function addPlayer(){playerNames.push('');renderPlayerList();setTimeout(()=>{const ins=document.querySelectorAll('.pi-input');ins[ins.length-1].focus()},50)}
+function removePlayer(i){if(playerNames.length<=2)return;playerNames.splice(i,1);renderPlayerList()}
+
+function updatePreview(){
+  const n=playerNames.length;
+  const total=n*(n-1)/2;
+  const rounds=n%2===0?n-1:n;
+  document.getElementById('count-info').innerHTML=`<span>${n}</span> Spieler · <span>${total}</span> Spiele · <span>${rounds}</span> Runden`;
+  const mode=MODES.find(m=>m.id===selectedMode);
+  document.getElementById('sched-preview').innerHTML=`<strong>SPIELPLAN</strong><br>${rounds} Runden · ${total} Spiele total<br>Modus: ${mode.icon} ${mode.title}`;
+  document.getElementById('btn-start').disabled=n<2;
+}
+
+// ══ SCHEDULE ══
+function generateSchedule(n){
+  const hasBye=n%2!==0,count=hasBye?n+1:n,rounds=count-1,mpr=count/2;
+  let circle=Array.from({length:count},(_,i)=>i);
+  const schedule=[];
+  for(let r=0;r<rounds;r++){
+    for(let m=0;m<mpr;m++){
+      const p1=circle[m],p2=circle[count-1-m];
+      if(p1<n&&p2<n)schedule.push({round:r+1,p1,p2});
+    }
+    const last=circle[count-1];
+    for(let k=count-1;k>1;k--)circle[k]=circle[k-1];
+    circle[1]=last;
+  }
+  return schedule;
+}
+
+// ══ START ══
+function startTournament(){
+  const names=playerNames.map((n,i)=>n.trim()||'Spieler '+(i+1));
+  if(names.length<2)return;
+  const raw=generateSchedule(names.length);
+  const matches=raw.map((s,i)=>({id:i+1,round:s.round,p1:s.p1,p2:s.p2,winner:null,score1:null,score2:null,extra:{}}));
+  T={
+    players:names,mode:selectedMode,
+    startScore:parseInt(document.getElementById('cfg-start')?.value||'501'),
+    finish:document.getElementById('cfg-finish')?.value||'straight',
+    atwVariant:document.getElementById('cfg-atw')?.value||'any',
+    atwBull:document.getElementById('cfg-atw-bull')?.value||'yes',
+    coMode:document.getElementById('cfg-co-mode')?.value||'normal',
+    coRounds:parseInt(document.getElementById('cfg-co-rounds')?.value||'7'),
+    halveRounds:parseInt(document.getElementById('cfg-halve-rounds')?.value||'10'),
+    killerLives:parseInt(document.getElementById('cfg-killer-lives')?.value||'5'),
+    rounds121:parseInt(document.getElementById('cfg-121-rounds')?.value||'7'),
+    matches,currentTab:'next'
+  };
+  const mode=MODES.find(m=>m.id===T.mode);
+  document.getElementById('ov-title').textContent=mode.icon+' '+mode.title.toUpperCase();
+  showScreen('s-overview');renderOverview();
+}
+
+// ══ SCREENS ══
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active')}
+
+// ══ OVERVIEW ══
+function ovTab(tab){
+  T.currentTab=tab;
+  document.querySelectorAll('.ov-tab').forEach((t,i)=>t.classList.toggle('active',['next','standings','matrix'][i]===tab));
+  renderOverview();
+}
+function renderOverview(){
+  const done=T.matches.filter(m=>m.winner!==null).length;
+  const total=T.matches.length;
+  const nextM=T.matches.find(m=>m.winner===null);
+  document.getElementById('ov-prog').textContent=done===total?`✓ ${total}/${total}`:`Runde ${nextM?.round??'—'} · ${done}/${total}`;
+  const body=document.getElementById('ov-body');
+  const tab=T.currentTab;
+  if(tab==='next'){
+    const pct=Math.round(done/total*100);
+    let h=`<div class="prog-wrap"><div class="prog-bar" style="width:${pct}%"></div></div>`;
+    if(done===total){
+      const st=calcStandings();
+      h+=`<div class="champ-banner"><div class="champ-title">🏆 TURNIERSIEGER 🏆</div>
+        <div class="champ-name">${st[0].name}</div>
+        <div style="color:var(--muted);font-family:'Rajdhani';margin-top:.3rem">${st[0].wins} Siege · ${st[0].pts} Punkte</div></div>`;
+      body.innerHTML=h;return;
+    }
+    const cur=T.matches.find(m=>m.winner===null);
+    if(cur){
+      h+=`<div class="cur-label">▶ JETZT SPIELEN · RUNDE ${cur.round}</div>
+      <div class="cur-match-card" onclick="openMatch(${cur.id})">
+        <div class="cur-players">
+          <div class="cur-pname">${T.players[cur.p1]}</div><div class="cur-vs">VS</div>
+          <div class="cur-pname">${T.players[cur.p2]}</div>
+        </div><button class="btn-play">🎯 SPIEL STARTEN</button></div>`;
+    }
+    const upcoming=T.matches.filter(m=>m.winner===null&&m.id!==cur?.id);
+    if(upcoming.length){
+      h+=`<div class="wait-section"><div class="wait-title">⏳ NÄCHSTE SPIELE</div>`;
+      let lr=-1;
+      upcoming.forEach(m=>{
+        if(m.round!==lr){if(lr!==-1)h+=`</div>`;h+=`<div class="round-badge">RUNDE ${m.round}</div><div>`;lr=m.round;}
+        h+=`<div class="wait-item"><div class="wi-num">#${m.id}</div>
+          <div class="wi-players"><div class="wi-pname">${T.players[m.p1]}</div>
+          <div class="wi-vs">VS</div><div class="wi-pname">${T.players[m.p2]}</div></div></div>`;
+      });
+      h+=`</div></div>`;
+    }
+    const dl=T.matches.filter(m=>m.winner!==null);
+    if(dl.length){
+      h+=`<div class="wait-section"><div class="wait-title">✓ ABGESCHLOSSEN</div>`;
+      dl.slice().reverse().forEach(m=>{
+        h+=`<div class="wait-item"><div class="wi-num">#${m.id}</div>
+          <div class="wi-players">
+            <div class="wi-pname" style="${m.winner===m.p1?'color:var(--green)':''}">${T.players[m.p1]}</div>
+            <div class="wi-vs">VS</div>
+            <div class="wi-pname" style="${m.winner===m.p2?'color:var(--green)':''}">${T.players[m.p2]}</div>
+          </div><div class="wi-done">🏆 ${T.players[m.winner]}</div></div>`;
+      });
+      h+=`</div>`;
+    }
+    body.innerHTML=h;
+  }else if(tab==='standings'){
+    const st=calcStandings();
+    const allDone=done===total;
+    let h='';
+    if(allDone)h+=`<div class="champ-banner"><div class="champ-title">🏆 Turniersieger</div><div class="champ-name">${st[0].name}</div></div>`;
+    h+=`<table class="stand-table"><thead><tr><th>Spieler</th><th>Sp</th><th>S</th><th>N</th><th>Pkt</th></tr></thead><tbody>`;
+    st.forEach((s,i)=>{
+      const med=i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1)+'.';
+      h+=`<tr><td><span class="rank-b">${med}</span>${s.name}</td><td>${s.played}</td>
+        <td style="color:var(--green)">${s.wins}</td><td style="color:var(--red)">${s.losses}</td>
+        <td style="font-family:'Bebas Neue';font-size:1.3rem;color:var(--accent)">${s.pts}</td></tr>`;
+    });
+    h+=`</tbody></table>`;
+    body.innerHTML=h;
+  }else{
+    let h=`<div class="matrix-scroll"><table class="mat-table"><thead><tr><th></th>`;
+    T.players.forEach(p=>h+=`<th>${p.substring(0,5)}</th>`);
+    h+=`</tr></thead><tbody>`;
+    T.players.forEach((p1,i)=>{
+      h+=`<tr><th style="text-align:right;padding-right:4px;white-space:nowrap;font-size:.65rem">${p1}</th>`;
+      T.players.forEach((_,j)=>{
+        if(i===j){h+=`<td class="diag">—</td>`;return}
+        const m=T.matches.find(x=>(x.p1===i&&x.p2===j)||(x.p1===j&&x.p2===i));
+        if(!m||m.winner===null){h+=`<td class="mpend">·</td>`;return}
+        h+=`<td class="${m.winner===i?'mwin':'mloss'}">${m.winner===i?'W':'L'}</td>`;
+      });
+      h+=`</tr>`;
+    });
+    h+=`</tbody></table></div>`;
+    body.innerHTML=h;
+  }
+}
+function calcStandings(){
+  return T.players.map((name,i)=>{
+    let pts=0,wins=0,losses=0,played=0;
+    T.matches.forEach(m=>{if(m.winner===null||(m.p1!==i&&m.p2!==i))return;played++;if(m.winner===i){pts+=2;wins++}else losses++});
+    return{name,pts,wins,losses,played};
+  }).sort((a,b)=>b.pts-a.pts||b.wins-a.wins);
+}
+
+// ══ OPEN MATCH ══
+function openMatch(id){
+  const m=T.matches.find(x=>x.id===id);
+  const mode=MODES.find(x=>x.id===T.mode);
+  document.getElementById('gtb-title').textContent=`Runde ${m.round} · #${id}`;
+  document.getElementById('gtb-info').textContent=mode.icon+' '+mode.title;
+  document.getElementById('game-area').innerHTML='';
+  const dispatch={
+    '501':init501,'cricket':initCricket,'cutthroat':initCricket,
+    'shanghai':initShanghai,'rtd':initRTD,'121':init121,'killer':initKiller,
+    'atw':initATW,'bermuda':initBermuda,'bobs27':initBobs27,'halveit':initHalveIt,
+    'baseball':initBaseball,'fox':initFox,'checkout':initCheckout,'chasedragon':initChaseDragon
+  };
+  if(dispatch[T.mode])dispatch[T.mode](m);
+  showScreen('s-game');
+}
+function backToOverview(){if(confirm('Spiel abbrechen?')){showScreen('s-overview');renderOverview()}}
+function showWin(name,stat){
+  document.getElementById('win-name').textContent=name;
+  document.getElementById('win-stat').textContent=stat;
+  document.getElementById('win-overlay').classList.add('show');
+}
+function confirmWin(){
+  document.getElementById('win-overlay').classList.remove('show');
+  showScreen('s-overview');T.currentTab='next';
+  document.querySelectorAll('.ov-tab').forEach((t,i)=>t.classList.toggle('active',i===0));
+  renderOverview();
+}
+function recordWin(matchId,winnerPIdx,s1,s2){
+  const m=T.matches.find(x=>x.id===matchId);
+  m.winner=winnerPIdx;m.score1=s1;m.score2=s2;
+}
+function buildSP(pIdxArr,vals,extras){
+  let h='<div class="score-panel-row">';
+  pIdxArr.forEach((pi,i)=>{
+    const active=G.cur===i;
+    const elim=G.eliminated&&G.eliminated[i];
+    h+=`<div class="sp-item${active?' active-p':''}${elim?' elim':''}">
+      <div class="sp-name">${T.players[pi]}</div>
+      <div class="sp-score">${vals[i]}</div>
+      ${extras&&extras[i]?`<div class="sp-extra">${extras[i]}</div>`:''}
+    </div>`;
+  });
+  h+='</div>';return h;
+}
+
+// ════════════════════════════════
+// 501 / 301
+// ════════════════════════════════
+function init501(match){
+  G={matchId:match.id,p:[match.p1,match.p2],scores:[T.startScore,T.startScore],
+    cur:0,throws:[],darts:[0,0],totalScored:[0,0],
+    needDoubleIn:[T.finish==='double_in_double_out',T.finish==='double_in_double_out']};
+  document.getElementById('game-area').innerHTML=`
+    <div class="scoreboard">
+      <div class="pp active" id="pp0"><div class="dart-arr">🎯</div>
+        <div class="pp-name" id="ppn0"></div><div class="pp-score" id="pps0">${T.startScore}</div>
+        <div class="pp-avg" id="ppa0">Ø <span>0.0</span> · <span>0</span> Darts</div>
+      </div>
+      <div class="pp" id="pp1"><div class="dart-arr">🎯</div>
+        <div class="pp-name" id="ppn1"></div><div class="pp-score" id="pps1">${T.startScore}</div>
+        <div class="pp-avg" id="ppa1">Ø <span>0.0</span> · <span>0</span> Darts</div>
+      </div>
+    </div>
+    <div class="throw-bar">
+      <div class="tslots"><div class="ts" id="ts0">—</div><div class="ts" id="ts1">—</div><div class="ts" id="ts2">—</div></div>
+      <div class="tsum" id="tsum"></div><div class="cotip" id="cotip"></div>
+    </div>
+    <div class="numpad">
+      <div class="mod-row">
+        <button class="mod-btn sel" id="mb-s" onclick="setMod('s')">SINGLE</button>
+        <button class="mod-btn" id="mb-d" onclick="setMod('d')">DOUBLE</button>
+        <button class="mod-btn" id="mb-t" onclick="setMod('t')">TRIPLE</button>
+        <button class="mod-btn nmiss" onclick="throwMiss501()">MISS</button>
+      </div>
+      <div class="num-grid" id="ng501"></div>
+    </div>`;
+  const grid=document.getElementById('ng501');
+  [20,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,25].forEach(n=>{
+    const b=document.createElement('button');
+    b.className='nb'+(n===20?' nb20':n===25?' nbull':'');
+    b.textContent=n===25?'BULL':n;b.onclick=()=>throwNum501(n);grid.appendChild(b);
+  });
+  const u=document.createElement('button');u.className='nb nundo';u.innerHTML='↩';u.onclick=undo501;grid.appendChild(u);
+  update501UI();
+}
+let mod501='s';
+function setMod(m){
+  mod501=m;
+  document.getElementById('mb-s').className='mod-btn'+(m==='s'?' sel':'');
+  document.getElementById('mb-d').className='mod-btn'+(m==='d'?' sel sel-d':'');
+  document.getElementById('mb-t').className='mod-btn'+(m==='t'?' sel sel-t':'');
+}
+function throwMiss501(){add501(0,'MISS')}
+function throwNum501(n){
+  if(G.throws.length>=3)return;
+  let sc=n,lbl='';
+  if(mod501==='d'){sc=n*2;lbl='D'+n;if(n===25)lbl='Bull'}
+  else if(mod501==='t'){if(n===25)return;sc=n*3;lbl='T'+n}
+  else{lbl=n===25?'Bull':String(n)}
+  add501(sc,lbl);setMod('s');
+}
+function add501(sc,lbl){
+  if(G.throws.length>=3)return;
+  const p=G.cur,rem=G.scores[p],newRem=rem-sc;
+  const needDblIn=T.finish==='double_in_double_out';
+  // Double-in check
+  if(needDblIn&&G.needDoubleIn[p]&&mod501!=='d'&&sc!==50&&sc!==0){
+    // not a double – turn wasted but no bust
+    G.throws.push({sc:0,lbl:'—'});G.darts[p]++;
+    update501UI();if(G.throws.length===3)setTimeout(()=>endTurn501(),500);return;
+  }
+  if(needDblIn&&G.needDoubleIn[p]&&(mod501==='d'||sc===50)){
+    G.needDoubleIn[p]=false; // opened
+  }
+  if(newRem<0){bust501();return}
+  const needDblOut=T.finish==='double'||T.finish==='double_in_double_out';
+  if(needDblOut){
+    if(newRem===1){bust501();return}
+    if(newRem===0&&mod501!=='d'&&sc!==50){bust501();return}
+  }
+  G.throws.push({sc,lbl});G.scores[p]=newRem;G.darts[p]++;G.totalScored[p]+=sc;
+  if(newRem===0){
+    recordWin(G.matchId,G.p[p],p===0?1:0,p===1?1:0);
+    update501UI();
+    showWin(T.players[G.p[p]],`${G.darts[p]} Darts · Ø ${(G.totalScored[p]/G.darts[p]*3).toFixed(1)}`);return;
+  }
+  update501UI();
+  if(G.throws.length===3)setTimeout(()=>endTurn501(),500);
+}
+function bust501(){
+  const pp=document.getElementById('pp'+G.cur);
+  pp.style.background='rgba(231,76,60,.18)';
+  setTimeout(()=>{pp.style.background='';G.throws=[];endTurn501()},500);
+}
+function endTurn501(){G.throws=[];G.cur=1-G.cur;update501UI()}
+function undo501(){
+  if(!G.throws.length)return;
+  const last=G.throws.pop();G.scores[G.cur]+=last.sc;G.darts[G.cur]--;G.totalScored[G.cur]-=last.sc;update501UI();
+}
+function update501UI(){
+  const p=G.cur;
+  [0,1].forEach(i=>{
+    document.getElementById('pp'+i).classList.toggle('active',i===p);
+    document.getElementById('ppn'+i).textContent=T.players[G.p[i]];
+    const sc=document.getElementById('pps'+i);
+    sc.textContent=G.scores[i];sc.className='pp-score'+(G.scores[i]<=40?' vlo':G.scores[i]<=100?' lo':'');
+    const d=G.darts[i],avg=d>0?(G.totalScored[i]/d*3).toFixed(1):'0.0';
+    document.getElementById('ppa'+i).innerHTML=`Ø <span>${avg}</span> · <span>${d}</span> Darts`;
+  });
+  for(let i=0;i<3;i++){const sl=document.getElementById('ts'+i);
+    if(G.throws[i]){sl.textContent=G.throws[i].lbl;sl.className='ts f'}else{sl.textContent='—';sl.className='ts'}}
+  const sum=G.throws.reduce((a,b)=>a+b.sc,0);
+  document.getElementById('tsum').textContent=sum>0?'= '+sum:'';
+  document.getElementById('cotip').textContent=CO[G.scores[p]]?'💡 '+CO[G.scores[p]]:'';
+}
+
+// ══════════════════════════════════
+// CRICKET & CUT THROAT
+// ══════════════════════════════════
+function initCricket(match){
+  const isCT=T.mode==='cutthroat';
+  // hits[player][field] = 0,1,2,3+ (3=closed)
+  const hits=[[0,0,0,0,0,0,0],[0,0,0,0,0,0,0]]; // 15,16,17,18,19,20,Bull
+  const pts=[0,0];
+  G={matchId:match.id,p:[match.p1,match.p2],hits,pts,cur:0,isCT,dartCount:[0,0]};
+  renderCricket();
+}
+function renderCricket(){
+  const p=G.cur,isCT=G.isCT;
+  const spHtml=buildSP(G.p,[G.pts[0],G.pts[1]]);
+  function hitsDisplay(h){return h===0?'':`${['','○','◎','✓'][Math.min(h,3)]}`}
+  let tableHtml=`<div style="padding:.5rem .8rem;flex-shrink:0;overflow-y:auto">
+    <table class="cricket-table" style="width:100%">
+    <thead><tr>
+      <th style="text-align:left">${T.players[G.p[0]]}</th>
+      <th>FELD</th>
+      <th style="text-align:right">${T.players[G.p[1]]}</th>
+    </tr></thead><tbody>`;
+  CRICKET_NUMS.forEach((num,fi)=>{
+    const h0=G.hits[0][fi],h1=G.hits[1][fi];
+    const closed=h0>=3&&h1>=3;
+    tableHtml+=`<tr style="${closed?'opacity:.4':''}">
+      <td style="text-align:left;font-size:1.2rem">${hitsDisplay(h0)}</td>
+      <td class="cricket-num">${num}</td>
+      <td style="text-align:right;font-size:1.2rem">${hitsDisplay(h1)}</td>
+    </tr>`;
+  });
+  tableHtml+=`</tbody></table></div>`;
+
+  document.getElementById('game-area').innerHTML=`
+    ${spHtml}
+    ${tableHtml}
+    <div class="throw-input-area" style="flex-shrink:0">
+      <div style="font-family:'Rajdhani';font-size:.75rem;color:var(--muted);margin-bottom:.4rem">
+        🎯 ${T.players[G.p[p]]} wirft · Dart auf welches Feld?</div>
+      <div class="throw-input-row" style="flex-wrap:wrap;gap:.3rem">
+        ${CRICKET_NUMS.map((n,fi)=>`<button class="btn-action" onclick="cricketThrow(${fi},1)" style="flex:1;min-width:40px;font-size:.9rem">${n}<br><span style="font-size:.6rem">×1</span></button>`).join('')}
+      </div>
+      <div class="throw-input-row" style="margin-top:.3rem;flex-wrap:wrap;gap:.3rem">
+        ${CRICKET_NUMS.map((n,fi)=>`<button class="btn-action" style="background:var(--orange);flex:1;min-width:40px;font-size:.9rem" onclick="cricketThrow(${fi},2)">D${n!=='Bull'?n:''}<br><span style="font-size:.6rem">×2</span></button>`).join('')}
+      </div>
+      <div class="throw-input-row" style="margin-top:.3rem;gap:.3rem">
+        ${CRICKET_NUMS.slice(0,6).map((n,fi)=>`<button class="btn-action" style="background:var(--purple);flex:1;font-size:.9rem" onclick="cricketThrow(${fi},3)">T${n}<br><span style="font-size:.6rem">×3</span></button>`).join('')}
+        <button class="btn-miss2" onclick="cricketMiss()" style="flex:1">MISS</button>
+      </div>
+    </div>`;
+}
+function cricketThrow(fi,mult){
+  const p=G.cur,isCT=G.isCT;
+  G.dartCount[p]++;
+  let hits=mult;
+  // Apply hits to field
+  const prev=G.hits[p][fi];
+  const toClose=Math.max(0,3-prev);
+  const extra=Math.max(0,hits-toClose);
+  G.hits[p][fi]=Math.min(3,prev+hits);
+
+  // Points from extra hits
+  if(extra>0){
+    const num=CRICKET_NUMS[fi];
+    const val=num==='Bull'?25:(typeof num==='number'?num:0);
+    if(isCT){
+      // points go to opponents who haven't closed
+      const opp=1-p;
+      if(G.hits[opp][fi]<3)G.pts[opp]+=extra*val;
+    }else{
+      // points for current player if opponent hasn't closed
+      const opp=1-p;
+      if(G.hits[opp][fi]<3)G.pts[p]+=extra*val;
+    }
+  }
+  // Check win: all fields closed AND (standard: lower/equal points, CT: lower points)
+  const allClosed=p=>CRICKET_NUMS.every((_,i)=>G.hits[p][i]>=3);
+  if(allClosed(p)){
+    const opp=1-p;
+    const winnerLocalIdx=(!isCT&&G.pts[p]>=G.pts[opp])||(isCT&&G.pts[p]<=G.pts[opp])?p:opp;
+    if(allClosed(p)&&((!isCT&&G.pts[p]>=G.pts[opp])||(isCT&&G.pts[p]<=G.pts[opp]))){
+      recordWin(G.matchId,G.p[p],p===0?G.pts[0]:G.pts[1],p===1?G.pts[0]:G.pts[1]);
+      showWin(T.players[G.p[p]],`${G.pts[0]} : ${G.pts[1]} Punkte`);return;
+    }
+  }
+  // 3 darts = end turn
+  G.cur=1-G.cur;
+  renderCricket();
+}
+function cricketMiss(){G.dartCount[G.cur]++;G.cur=1-G.cur;renderCricket()}
+
+// ══════════════════════════════════
+// SHANGHAI
+// ══════════════════════════════════
+function initShanghai(match){
+  G={matchId:match.id,p:[match.p1,match.p2],scores:[0,0],round:1,cur:0,dartPhase:0}; // dartPhase 0=single,1=double,2=triple
+  renderShanghai();
+}
+function renderShanghai(){
+  const p=G.cur,r=G.round;
+  const spHtml=buildSP(G.p,[G.scores[0],G.scores[1]]);
+  document.getElementById('game-area').innerHTML=`
+    ${spHtml}
+    <div class="target-area">
+      <div class="target-label">RUNDE ${r} · ${T.players[G.p[p]]} · ZIEL: ${r}</div>
+      <div class="target-value">${r}</div>
+      <div class="target-hint">Single = ${r} · Double = ${r*2} · Triple = ${r*3}<br>
+        Single + Double + Triple = sofortiger Sieg!</div>
+    </div>
+    <div class="throw-input-area">
+      <div style="font-family:'Rajdhani';font-size:.75rem;color:var(--muted);margin-bottom:.4rem">${T.players[G.p[p]]} · 3 Darts auf ${r}</div>
+      <div class="throw-input-row">
+        <button class="btn-hit" onclick="shanghaiScore(${r})">S: +${r}</button>
+        <button class="btn-hit" style="background:var(--orange)" onclick="shanghaiScore(${r*2})">D: +${r*2}</button>
+        <button class="btn-hit" style="background:var(--purple)" onclick="shanghaiScore(${r*3})">T: +${r*3}</button>
+        <button class="btn-miss2" onclick="shanghaiScore(0)">MISS</button>
+      </div>
+      <div style="margin-top:.4rem">
+        <button class="btn-action" style="width:100%;background:var(--accent);color:#000;font-size:1rem" onclick="shanghaiInstant()">⚡ SHANGHAI! (S+D+T in einer Runde)</button>
+      </div>
+    </div>`;
+}
+let shanghaiTurnHits=[];
+function shanghaiScore(val){
+  shanghaiTurnHits.push(val);
+  G.scores[G.cur]+=val;
+  if(shanghaiTurnHits.length>=3){
+    shanghaiTurnHits=[];
+    nextShanghaiTurn();
+  }else renderShanghai();
+}
+function shanghaiInstant(){
+  // instant win
+  recordWin(G.matchId,G.p[G.cur],G.cur===0?1:0,G.cur===1?1:0);
+  showWin(T.players[G.p[G.cur]],'⚡ SHANGHAI! Sofortiger Sieg!');
+}
+function nextShanghaiTurn(){
+  if(G.cur===1){
+    G.round++;
+    if(G.round>20){
+      const winner=G.scores[0]>=G.scores[1]?0:1;
+      recordWin(G.matchId,G.p[winner],G.scores[0],G.scores[1]);
+      showWin(T.players[G.p[winner]],`${G.scores[0]} : ${G.scores[1]} Punkte`);return;
+    }
+  }
+  G.cur=1-G.cur;renderShanghai();
+}
+
+// ══════════════════════════════════
+// ROUND THE DOUBLES
+// ══════════════════════════════════
+function initRTD(match){
+  G={matchId:match.id,p:[match.p1,match.p2],progress:[0,0],cur:0,darts:[0,0]};
+  renderRTD();
+}
+function renderRTD(){
+  const p=G.cur,dbl=G.progress[p]+1;
+  const spHtml=buildSP(G.p,['D'+(G.progress[0])+'→','D'+(G.progress[1])+'→']);
+  let dotsHtml='<div class="seq-dots">';
+  for(let i=1;i<=20;i++){
+    const cls=i<dbl?'done':i===dbl?'cur':'';
+    dotsHtml+=`<div class="seq-dot ${cls}">D${i}</div>`;
+  }
+  dotsHtml+='</div>';
+  document.getElementById('game-area').innerHTML=`
+    ${spHtml}
+    <div class="target-area">
+      <div class="target-label">${T.players[G.p[p]]} · ${G.darts[p]} Darts</div>
+      <div class="target-value">D${dbl}</div>
+      <div class="target-hint">Double ${dbl} = ${dbl*2} Punkte · Nur Double zählt!</div>
+      ${dotsHtml}
+    </div>
+    <div class="throw-input-area">
+      <div class="throw-input-row">
+        <button class="btn-hit" onclick="rtdHit()">✓ D${dbl} GETROFFEN</button>
+        <button class="btn-miss2" onclick="rtdMiss()">✗ DANEBEN</button>
+      </div>
+    </div>`;
+}
+function rtdHit(){
+  G.darts[G.cur]++;G.progress[G.cur]++;
+  if(G.progress[G.cur]>=20){
+    recordWin(G.matchId,G.p[G.cur],G.cur===0?1:0,G.cur===1?1:0);
+    showWin(T.players[G.p[G.cur]],`${G.darts[G.cur]} Darts`);return;
+  }
+  G.cur=1-G.cur;renderRTD();
+}
+function rtdMiss(){G.darts[G.cur]++;G.cur=1-G.cur;renderRTD()}
+
+// ══════════════════════════════════
+// 121 CHECKOUT TRAINING
+// ══════════════════════════════════
+function init121(match){
+  G={matchId:match.id,p:[match.p1,match.p2],values:[121,121],wins:[0,0],round:1,totalRounds:T.rounds121,cur:0};
+  render121();
+}
+function render121(){
+  const p=G.cur,v=G.values[p];
+  const hint=CO[v]||'';
+  const spHtml=buildSP(G.p,[G.wins[0]+'✓',G.wins[1]+'✓']);
+  document.getElementById('game-area').innerHTML=`
+    ${spHtml}
+    <div class="target-area">
+      <div class="target-label">RUNDE ${G.round}/${G.totalRounds} · ${T.players[G.p[p]]}</div>
+      <div class="target-value">${v}</div>
+      <div class="checkout-hint-big">${hint?'💡 '+hint:''}</div>
+      <div class="target-hint">Max. 9 Darts · Double-Finish · Erfolg = nächste Zahl +1 · Fail = −1</div>
+    </div>
+    <div class="throw-input-area">
+      <div class="throw-input-row">
+        <button class="btn-hit" onclick="do121(true)">✓ AUSGECHECKT!</button>
+        <button class="btn-miss2" onclick="do121(false)">✗ NICHT GESCHAFFT</button>
+      </div>
+    </div>`;
+}
+function do121(success){
+  const p=G.cur;
+  if(success){G.wins[p]++;G.values[p]=Math.min(170,G.values[p]+1);}
+  else{G.values[p]=Math.max(2,G.values[p]-1);}
+  if(G.cur===1){G.round++;if(G.round>G.totalRounds){
+    const winner=G.wins[0]>=G.wins[1]?0:1;
+    recordWin(G.matchId,G.p[winner],G.wins[0],G.wins[1]);
+    showWin(T.players[G.p[winner]],`${G.wins[winner]} / ${G.totalRounds} Checkouts`);return;
+  }}
+  G.cur=1-G.cur;render121();
+}
+
+// ══════════════════════════════════
+// KILLER
+// ══════════════════════════════════
+function initKiller(match){
+  // Assign random numbers to each player
+  const nums=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20];
+  const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const assigned=shuffle([...nums]).slice(0,2);
+  const maxLives=T.killerLives;
+  G={matchId:match.id,p:[match.p1,match.p2],
+    assigned,lives:[maxLives,maxLives],maxLives,
+    activated:[false,false],cur:0};
+  renderKiller();
+}
+function renderKiller(){
+  const p=G.cur;
+  const spHtml=buildSP(G.p,
+    [G.lives[0]+'❤️',G.lives[1]+'❤️'],
+    [G.assigned[0]+'→',G.assigned[1]+'→']);
+  const activated=G.activated[p];
+  document.getElementById('game-area').innerHTML=`
+    ${spHtml}
+    <div class="target-area">
+      <div class="target-label">${T.players[G.p[p]]} · Eigene Zahl: ${G.assigned[p]}</div>
+      <div class="target-value" style="font-size:4rem">${G.activated[p]?G.assigned[1-p]+'⚔️':G.assigned[p]+'🎯'}</div>
+      <div class="target-hint">${activated?`Treffe ${G.assigned[1-p]} um Gegner zu treffen (−1 Leben)`:`Aktiviere deine Zahl ${G.assigned[p]} zuerst!`}</div>
+      <div style="display:flex;gap:1rem;font-family:'Bebas Neue';font-size:1rem">
+        <span>${T.players[G.p[0]]}: ${'❤️'.repeat(G.lives[0])||'💀'}</span>
+        <span>${T.players[G.p[1]]}: ${'❤️'.repeat(G.lives[1])||'💀'}</span>
+      </div>
+    </div>
+    <div class="throw-input-area">
+      <div class="throw-input-row">
+        ${!activated?
+          `<button class="btn-hit" onclick="killerActivate()">✓ ${G.assigned[p]} GETROFFEN (aktiviert)</button>
+           <button class="btn-miss2" onclick="killerMiss()">✗ MISS</button>`:
+          `<button class="btn-hit" onclick="killerHit()">⚔️ GEGNER GETROFFEN (−1 Leben)</button>
+           <button class="btn-miss2" onclick="killerMiss()">✗ MISS</button>`}
+      </div>
+    </div>`;
+}
+function killerActivate(){G.activated[G.cur]=true;renderKiller()}
+function killerHit(){
+  const opp=1-G.cur;
+  G.lives[opp]--;
+  if(G.lives[opp]<=0){
+    recordWin(G.matchId,G.p[G.cur],G.cur===0?1:0,G.cur===1?1:0);
+    showWin(T.players[G.p[G.cur]],'💀 Gegner eliminiert!');return;
+  }
+  G.cur=1-G.cur;renderKiller();
+}
+function killerMiss(){G.cur=1-G.cur;renderKiller()}
+
+// ══════════════════════════════════
+// AROUND THE WORLD
+// ══════════════════════════════════
+function initATW(match){
+  const withBull=T.atwBull==='yes';
+  const seq=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,...(withBull?['Bull']:[])];
+  G={matchId:match.id,p:[match.p1,match.p2],progress:[0,0],seq,cur:0,darts:[0,0]};
+  renderATW();
+}
+function renderATW(){
+  const p=G.cur,tgt=G.seq[G.progress[p]];
+  let dotsHtml='<div class="seq-dots">';
+  G.seq.forEach((t,i)=>{
+    const dp=G.progress[p];
+    dotsHtml+=`<div class="seq-dot ${i<dp?'done':i===dp?'cur':''}">${t}</div>`;
+  });
+  dotsHtml+='</div>';
+  document.getElementById('game-area').innerHTML=`
+    ${buildSP(G.p,[G.progress[0]+'/'+G.seq.length,G.progress[1]+'/'+G.seq.length])}
+    <div class="target-area">
+      <div class="target-label">ZIEL · ${T.players[G.p[p]]}</div>
+      <div class="target-value">${tgt}</div>
+      <div class="target-hint">${T.atwVariant==='single'?'Nur Single zählt':'Single · Double · Triple zählen'}</div>
+      ${dotsHtml}
+    </div>
+    <div class="throw-input-area">
+      <div style="font-family:'Rajdhani';font-size:.75rem;color:var(--muted);margin-bottom:.3rem">${T.players[G.p[p]]} · ${G.darts[p]} Darts</div>
+      <div class="throw-input-row">
+        <button class="btn-hit" onclick="atwHit()">✓ GETROFFEN</button>
+        <button class="btn-miss2" onclick="atwMiss()">✗ DANEBEN (Zug wechseln)</button>
+      </div>
+    </div>`;
+}
+function atwHit(){
+  const p=G.cur;G.darts[p]++;G.progress[p]++;
+  if(G.progress[p]>=G.seq.length){recordWin(G.matchId,G.p[p],p===0?1:0,p===1?1:0);showWin(T.players[G.p[p]],`${G.darts[p]} Darts`);return}
+  G.cur=1-G.cur;renderATW();
+}
+function atwMiss(){G.darts[G.cur]++;G.cur=1-G.cur;renderATW()}
+
+// ══════════════════════════════════
+// BERMUDA TRIANGLE
+// ══════════════════════════════════
+function initBermuda(match){
+  G={matchId:match.id,p:[match.p1,match.p2],scores:[0,0],round:0,cur:0};
+  renderBermuda();
+}
+function renderBermuda(){
+  const tgt=BERM_SEQ[G.round];
+  const tgtDisplay=tgt==='D'?'DOUBLE':tgt==='T'?'TRIPLE':tgt==='Bull'?'BULL':String(tgt);
+  const hint=tgt==='D'?'Beliebiges Double treffen':tgt==='T'?'Beliebiges Triple treffen':tgt==='Bull'?'Bullseye':String(`Feld ${tgt}`);
+  document.getElementById('game-area').innerHTML=`
+    ${buildSP(G.p,[G.scores[0],G.scores[1]])}
+    <div class="target-area">
+      <div class="target-label">RUNDE ${G.round+1}/${BERM_SEQ.length} · ${T.players[G.p[G.cur]]}</div>
+      <div class="target-value" style="font-size:${tgtDisplay.length>4?'3rem':'5rem'}">${tgtDisplay}</div>
+      <div class="target-hint">${hint}</div>
+      <div style="color:var(--red);font-family:'Bebas Neue';font-size:.9rem">⚠️ Kein Treffer = Punkte ÷ 2</div>
+    </div>
+    <div class="throw-input-area">
+      <div class="throw-input-row">
+        <input id="berm-val" type="number" min="0" placeholder="Punkte" style="flex:1;background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:'Bebas Neue';font-size:1.8rem;text-align:center;padding:.3rem;border-radius:6px;outline:none">
+        <button class="btn-hit" onclick="bermScore()">✓ OK</button>
+        <button class="btn-miss2" onclick="bermMiss()">✗ MISS (÷2)</button>
+      </div>
+    </div>`;
+}
+function bermScore(){const v=parseInt(document.getElementById('berm-val').value)||0;G.scores[G.cur]+=v;nextBermTurn()}
+function bermMiss(){G.scores[G.cur]=Math.floor(G.scores[G.cur]/2);nextBermTurn()}
+function nextBermTurn(){
+  if(G.cur===1){G.round++;if(G.round>=BERM_SEQ.length){
+    const w=G.scores[0]>=G.scores[1]?0:1;
+    recordWin(G.matchId,G.p[w],G.scores[0],G.scores[1]);
+    showWin(T.players[G.p[w]],`${G.scores[w]} Punkte`);return;
+  }}
+  G.cur=1-G.cur;renderBermuda();
+}
+
+// ══════════════════════════════════
+// BOB'S 27
+// ══════════════════════════════════
+function initBobs27(match){
+  G={matchId:match.id,p:[match.p1,match.p2],scores:[27,27],idx:[0,0],elim:[false,false],cur:0};
+  renderBobs27();
+}
+function renderBobs27(){
+  const p=G.cur,dbl=G.idx[p]+1,pts=dbl*2;
+  document.getElementById('game-area').innerHTML=`
+    ${buildSP(G.p,[G.scores[0],G.scores[1]])}
+    <div class="target-area">
+      <div class="target-label">${T.players[G.p[p]]} · D${dbl}</div>
+      <div class="target-value">D${dbl}</div>
+      <div class="target-hint">Treffer: +${pts} · Miss: −${pts}<br>Unter 0 = eliminiert!</div>
+    </div>
+    <div class="throw-input-area">
+      <div class="throw-input-row">
+        <button class="btn-hit" onclick="bobsHit()">✓ D${dbl} GETROFFEN +${pts}</button>
+        <button class="btn-miss2" onclick="bobsMiss()">✗ MISS −${pts}</button>
+      </div>
+    </div>`;
+}
+function bobsHit(){const p=G.cur,d=G.idx[p]+1;G.scores[p]+=d*2;G.idx[p]++;nextBobs(p)}
+function bobsMiss(){const p=G.cur,d=G.idx[p]+1;G.scores[p]-=d*2;if(G.scores[p]<=0)G.elim[p]=true;G.idx[p]++;nextBobs(p)}
+function nextBobs(p){
+  if(G.elim[0]&&G.elim[1]||G.idx[0]>=20&&G.idx[1]>=20){
+    const w=G.scores[0]>=G.scores[1]?0:1;
+    recordWin(G.matchId,G.p[w],G.scores[0],G.scores[1]);showWin(T.players[G.p[w]],`${G.scores[w]} Punkte`);return;
+  }
+  const next=1-p;
+  if(G.elim[next]||G.idx[next]>=20){renderBobs27();}
+  else{G.cur=next;renderBobs27();}
+}
+
+// ══════════════════════════════════
+// HALVE-IT
+// ══════════════════════════════════
+function initHalveIt(match){
+  // Sequence: 20,19,18,17,16,15,Bull,D,T,20...
+  const seq=[20,19,18,17,16,15,'Bull','D','T','Any'];
+  G={matchId:match.id,p:[match.p1,match.p2],scores:[0,0],round:0,
+    seq:seq.slice(0,T.halveRounds),cur:0};
+  renderHalveIt();
+}
+function renderHalveIt(){
+  const tgt=G.seq[G.round];
+  const tgtDisplay=tgt==='D'?'DOUBLE':tgt==='T'?'TRIPLE':tgt==='Any'?'ANYTHING':String(tgt);
+  document.getElementById('game-area').innerHTML=`
+    ${buildSP(G.p,[G.scores[0],G.scores[1]])}
+    <div class="target-area">
+      <div class="target-label">RUNDE ${G.round+1}/${G.seq.length} · ${T.players[G.p[G.cur]]}</div>
+      <div class="target-value" style="font-size:${tgtDisplay.length>4?'3rem':'5rem'}">${tgtDisplay}</div>
+      <div class="target-hint">Punkte auf ${tgtDisplay} sammeln</div>
+      <div style="color:var(--red);font-family:'Bebas Neue';font-size:.9rem">⚠️ Kein Treffer = Punkte ÷ 2</div>
+    </div>
+    <div class="throw-input-area">
+      <div class="throw-input-row">
+        <input id="halve-val" type="number" min="0" placeholder="Punkte" style="flex:1;background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:'Bebas Neue';font-size:1.8rem;text-align:center;padding:.3rem;border-radius:6px;outline:none">
+        <button class="btn-hit" onclick="halveScore()">✓ OK</button>
+        <button class="btn-miss2" onclick="halveMiss()">✗ MISS (÷2)</button>
+      </div>
+    </div>`;
+}
+function halveScore(){const v=parseInt(document.getElementById('halve-val').value)||0;G.scores[G.cur]+=v;nextHalveTurn()}
+function halveMiss(){G.scores[G.cur]=Math.floor(G.scores[G.cur]/2);nextHalveTurn()}
+function nextHalveTurn(){
+  if(G.cur===1){G.round++;if(G.round>=G.seq.length){
+    const w=G.scores[0]>=G.scores[1]?0:1;
+    recordWin(G.matchId,G.p[w],G.scores[0],G.scores[1]);showWin(T.players[G.p[w]],`${G.scores[w]} Punkte`);return;
+  }}
+  G.cur=1-G.cur;renderHalveIt();
+}
+
+// ══════════════════════════════════
+// BASEBALL
+// ══════════════════════════════════
+function initBaseball(match){
+  G={matchId:match.id,p:[match.p1,match.p2],scores:[0,0],inning:1,cur:0,halfInning:0};
+  renderBaseball();
+}
+function renderBaseball(){
+  const inn=G.inning;
+  document.getElementById('game-area').innerHTML=`
+    ${buildSP(G.p,[G.scores[0],G.scores[1]])}
+    <div class="target-area">
+      <div class="target-label">INNING ${inn}/9 · ${T.players[G.p[G.cur]]} · Feld: ${inn}</div>
+      <div class="target-value">${inn}</div>
+      <div class="target-hint">Single = 1 Pkt · Double = 2 Pkt · Triple = 3 Pkt</div>
+    </div>
+    <div class="throw-input-area">
+      <div style="font-family:'Rajdhani';font-size:.75rem;color:var(--muted);margin-bottom:.3rem">3 Darts auf Feld ${inn} – wähle bestes Ergebnis</div>
+      <div class="throw-input-row">
+        <button class="btn-hit" onclick="baseballScore(1)">S +1</button>
+        <button class="btn-hit" style="background:var(--orange)" onclick="baseballScore(2)">D +2</button>
+        <button class="btn-hit" style="background:var(--purple)" onclick="baseballScore(3)">T +3</button>
+        <button class="btn-miss2" onclick="baseballScore(0)">MISS 0</button>
+      </div>
+    </div>`;
+}
+function baseballScore(pts){
+  G.scores[G.cur]+=pts;
+  if(G.cur===1){G.inning++;if(G.inning>9){
+    const w=G.scores[0]>=G.scores[1]?0:1;
+    recordWin(G.matchId,G.p[w],G.scores[0],G.scores[1]);showWin(T.players[G.p[w]],`${G.scores[0]} : ${G.scores[1]}`);return;
+  }}
+  G.cur=1-G.cur;renderBaseball();
+}
+
+// ══════════════════════════════════
+// FOX HUNT
+// ══════════════════════════════════
+function initFox(match){
+  G={matchId:match.id,fox:match.p1,hunter:match.p2,foxPos:0,hunterPos:0,foxTurn:true};
+  renderFox();
+}
+function renderFox(){
+  const isFox=G.foxTurn;
+  let trackHtml='<div class="fox-track">';
+  BOARD_ORDER.forEach((num,i)=>{
+    let cls='';
+    if(i<Math.min(G.foxPos,G.hunterPos))cls='passed';
+    else if(i===G.foxPos&&i===G.hunterPos)cls='fox-pos';
+    else if(i===G.foxPos)cls='fox-pos';
+    else if(i===G.hunterPos)cls='hunter-pos';
+    trackHtml+=`<div class="fox-cell ${cls}">${num}${i===G.foxPos?'🦊':''}${i===G.hunterPos?'🎯':''}</div>`;
+  });
+  trackHtml+='</div>';
+  document.getElementById('game-area').innerHTML=`
+    <div class="score-panel-row">
+      <div class="sp-item${isFox?' active-p':''}"><div class="sp-name">🦊 ${T.players[G.fox]}</div>
+        <div class="sp-score">${G.foxPos}</div><div class="sp-extra">Pos ${G.foxPos}/${BOARD_ORDER.length}</div></div>
+      <div class="sp-item${!isFox?' active-p':''}"><div class="sp-name">🎯 ${T.players[G.hunter]}</div>
+        <div class="sp-score">${G.hunterPos}</div><div class="sp-extra">Pos ${G.hunterPos}/${BOARD_ORDER.length}</div></div>
+    </div>
+    <div class="target-area" style="gap:.4rem">
+      <div class="target-label">${isFox?'🦊 FUCHS FLIEHT':'🎯 JÄGER HETZT'}</div>
+      <div class="target-value" style="font-size:4rem">${BOARD_ORDER[isFox?G.foxPos:G.hunterPos]}</div>
+      <div class="target-hint">${isFox?T.players[G.fox]+' – Feld '+BOARD_ORDER[G.foxPos]+' treffen um weiterzurücken':T.players[G.hunter]+' – Feld '+BOARD_ORDER[G.hunterPos]+' treffen um einzuholen'}</div>
+      ${trackHtml}
+    </div>
+    <div class="throw-input-area">
+      <div class="throw-input-row">
+        <button class="btn-hit" onclick="foxHit()">✓ GETROFFEN</button>
+        <button class="btn-miss2" onclick="foxMiss()">✗ DANEBEN (Wechsel)</button>
+      </div>
+    </div>`;
+}
+function foxHit(){
+  if(G.foxTurn)G.foxPos++;else G.hunterPos++;
+  if(G.hunterPos>=G.foxPos&&G.hunterPos>0){recordWin(G.matchId,G.hunter,0,1);showWin(T.players[G.hunter],'🎯 Fuchs gefangen!');return}
+  if(G.foxPos>=BOARD_ORDER.length){recordWin(G.matchId,G.fox,1,0);showWin(T.players[G.fox],'🦊 Fuchs entkommen!');return}
+  G.foxTurn=!G.foxTurn;renderFox();
+}
+function foxMiss(){G.foxTurn=!G.foxTurn;renderFox()}
+
+// ══════════════════════════════════
+// RANDOM CHECKOUT
+// ══════════════════════════════════
+function initCheckout(match){
+  G={matchId:match.id,p:[match.p1,match.p2],pts:[0,0],round:1,totalRounds:T.coRounds,cur:0,tgt:genCOTarget()};
+  renderCheckout();
+}
+function genCOTarget(){
+  const mode=T.coMode;
+  let min=40,max=170;
+  if(mode==='easy'){min=40;max=100}if(mode==='pro'){min=61;max=170}
+  const valid=Object.keys(CO).map(Number).filter(v=>v>=min&&v<=max);
+  return valid[Math.floor(Math.random()*valid.length)];
+}
+function renderCheckout(){
+  const p=G.cur;
+  document.getElementById('game-area').innerHTML=`
+    ${buildSP(G.p,[G.pts[0],G.pts[1]])}
+    <div class="target-area">
+      <div class="target-label">RUNDE ${G.round}/${G.totalRounds} · ${T.players[G.p[p]]}</div>
+      <div class="target-value" style="font-size:5rem">${G.tgt}</div>
+      <div style="font-family:'Rajdhani';font-size:.9rem;color:var(--green);font-weight:700">${CO[G.tgt]?'💡 '+CO[G.tgt]:''}</div>
+      <div class="target-hint">Max. 3 Darts · Double-Finish · Bust = Fail</div>
+    </div>
+    <div class="throw-input-area">
+      <div class="throw-input-row">
+        <button class="btn-hit" onclick="coSuccess()">✓ AUSGECHECKT! +1</button>
+        <button class="btn-miss2" onclick="coFail()">✗ NICHT GESCHAFFT</button>
+      </div>
+    </div>`;
+}
+function coSuccess(){G.pts[G.cur]++;nextCO()}
+function coFail(){nextCO()}
+function nextCO(){
+  if(G.cur===1){G.round++;if(G.round>G.totalRounds){
+    const w=G.pts[0]>=G.pts[1]?0:1;
+    recordWin(G.matchId,G.p[w],G.pts[0],G.pts[1]);showWin(T.players[G.p[w]],`${G.pts[w]}/${G.totalRounds} Checkouts`);return;
+  }}
+  G.cur=1-G.cur;G.tgt=genCOTarget();renderCheckout();
+}
+
+// ══════════════════════════════════
+// CHASE THE DRAGON
+// ══════════════════════════════════
+function initChaseDragon(match){
+  G={matchId:match.id,p:[match.p1,match.p2],progress:[0,0],cur:0,darts:[0,0]};
+  renderChaseDragon();
+}
+function renderChaseDragon(){
+  const p=G.cur,tgt=CHASE_SEQ[G.progress[p]];
+  let dotsHtml='<div class="seq-dots">';
+  CHASE_SEQ.forEach((t,i)=>{
+    const dp=G.progress[p];
+    dotsHtml+=`<div class="seq-dot ${i<dp?'done':i===dp?'cur':''}">${t}</div>`;
+  });
+  dotsHtml+='</div>';
+  document.getElementById('game-area').innerHTML=`
+    ${buildSP(G.p,[G.progress[0]+'/'+CHASE_SEQ.length,G.progress[1]+'/'+CHASE_SEQ.length])}
+    <div class="target-area">
+      <div class="target-label">🐉 ${T.players[G.p[p]]} · ${G.darts[p]} Darts</div>
+      <div class="target-value">${tgt}</div>
+      <div class="target-hint">Folge: 20→5→12→9→14→Bull</div>
+      ${dotsHtml}
+    </div>
+    <div class="throw-input-area">
+      <div class="throw-input-row">
+        <button class="btn-hit" onclick="dragonHit()">✓ ${tgt} GETROFFEN</button>
+        <button class="btn-miss2" onclick="dragonMiss()">✗ DANEBEN (Wechsel)</button>
+      </div>
+    </div>`;
+}
+function dragonHit(){
+  const p=G.cur;G.darts[p]++;G.progress[p]++;
+  if(G.progress[p]>=CHASE_SEQ.length){recordWin(G.matchId,G.p[p],p===0?1:0,p===1?1:0);showWin(T.players[G.p[p]],`${G.darts[p]} Darts 🐉`);return}
+  G.cur=1-G.cur;renderChaseDragon();
+}
+function dragonMiss(){G.darts[G.cur]++;G.cur=1-G.cur;renderChaseDragon()}
+
+// ══ INIT ══
+initSetup();
+
+// ══ PWA INSTALL ══
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredPrompt = e;
+  document.getElementById('install-banner').classList.add('show');
+});
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-banner').classList.remove('show');
+  deferredPrompt = null;
+});
+function installApp() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(() => {
+    deferredPrompt = null;
+    document.getElementById('install-banner').classList.remove('show');
+  });
+}
+function closeInstallBanner(){document.getElementById('install-banner').classList.remove('show')}
+function closeIosHint(){document.getElementById('ios-hint').classList.remove('show')}
+const isIos=/iphone|ipad|ipod/.test(navigator.userAgent.toLowerCase());
+const isStandalone=window.navigator.standalone===true;
+if(isIos&&!isStandalone){setTimeout(()=>{document.getElementById('ios-hint').classList.add('show')},2500);}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').catch(()=>{})}
+</script>
+
+<!-- Install Banner Android/Chrome -->
+<div id="install-banner">
+  <div class="install-icon">🎯</div>
+  <div class="install-text">
+    <div class="install-title">App installieren</div>
+    <div class="install-sub">Zum Homescreen hinzufügen · Auch offline nutzbar</div>
+  </div>
+  <button class="btn-install" onclick="installApp()">INSTALLIEREN</button>
+  <button class="btn-install-close" onclick="closeInstallBanner()">✕</button>
+</div>
+
+<!-- iOS Hint -->
+<div id="ios-hint">
+  <div class="ios-hint-text">
+    📱 App installieren auf iPhone/iPad:<br>
+    Tippe auf <strong>Teilen ↑</strong> → dann <strong>„Zum Home-Bildschirm"</strong>
+  </div>
+  <button class="btn-ios-close" onclick="closeIosHint()">✓ Verstanden</button>
+</div>
+
+</body>
+</html>
